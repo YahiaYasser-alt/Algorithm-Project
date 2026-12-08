@@ -38,19 +38,34 @@ public class WineTestDesigner {
         // Initialize the decoder
         Map<String, Integer> decoder = new HashMap<>();
 
-        // Initialize the recursive generation variables
-        int[] combination = new int[testers];
-        int[] nextBarrelId = {1};
+        // Initialize the list of all barrels
+        List<Integer> barrels = new ArrayList<>();
+        for (int i = 1; i <= TOTAL_BARRELS; i++) {
+            barrels.add(i);
+        }
 
-        // Start generating combinations
-        generateCombinations(
+        // Start the Divide and Conquer algorithm
+        decoder = divideAndConquer(
+                barrels,
                 0,
-                combination,
-                nextBarrelId,
-                testers,
-                schedule,
-                decoder
+                "",
+                testers
         );
+        // Generate the schedule using the decoder
+        for (Map.Entry<String, Integer> entry : decoder.entrySet()) {
+
+            String key = entry.getKey();
+            int barrelId = entry.getValue();
+
+            for (int i = 0; i < testers; i++) {
+
+                int day = key.charAt(i) - '0';
+
+                if (day != 0) {
+                    schedule.get(i).get(day - 1).add(barrelId);
+                }
+            }
+        }
         return new WineResult(true, schedule, decoder);
     }
 
@@ -75,68 +90,6 @@ public class WineTestDesigner {
 
         return combinations >= TOTAL_BARRELS;
     }
-
-
-    // Recursively generate all combinations
-    private static void generateCombinations(
-            int testerIndex,
-            int[] combination,
-            int[] nextBarrelId,
-            int testers,
-            List<List<List<Integer>>> schedule,
-            Map<String, Integer> decoder) {
-
-        // Stop after assigning all 1000 barrels
-        if (nextBarrelId[0] > TOTAL_BARRELS) {
-            return;
-        }
-
-        // Base case: a complete combination has been generated
-        if (testerIndex == testers) {
-
-            String key = generateKey(combination);
-
-            // Map the combination to its barrel ID
-            decoder.put(key, nextBarrelId[0]);
-
-            // Add the barrel to the appropriate tester/day lists
-            for (int i = 0; i < testers; i++) {
-
-                int day = combination[i];
-
-                if (day != 0) {
-                    schedule.get(i)
-                            .get(day - 1)
-                            .add(nextBarrelId[0]);
-                }
-            }
-
-            nextBarrelId[0]++;
-
-            return;
-        }
-
-        // Try all six possible values: 0, 1, 2, 3, 4, 5
-        for (int i = 0; i <= 5; i++) {
-
-            combination[testerIndex] = i;
-
-            generateCombinations(
-                    testerIndex + 1,
-                    combination,
-                    nextBarrelId,
-                    testers,
-                    schedule,
-                    decoder
-            );
-
-            // Stop exploring when all barrels are assigned
-            if (nextBarrelId[0] > TOTAL_BARRELS) {
-                return;
-            }
-        }
-    }
-
 
     // Convert an integer combination into a String key
     public static String generateKey(int[] combination) {
@@ -164,4 +117,72 @@ public class WineTestDesigner {
 
         return poisonedBarrel;
     }
+
+    private static Map<String, Integer> divideAndConquer(
+            List<Integer> barrels,
+            int testerIndex,
+            String prefix,
+            int testers) {
+
+        Map<String, Integer> result = new HashMap<>();
+
+        // Base case: all testers have been processed.
+        if (barrels.isEmpty()) {
+            return result;
+        }
+
+        if (testerIndex == testers) {
+            // Each complete outcome combination identifies one barrel.
+            if (barrels.size() == 1) {
+                result.put(prefix, barrels.get(0));
+            }
+            return result;
+        }
+
+        // DIVIDE: Create six smaller groups.
+        List<List<Integer>> groups = new ArrayList<>();
+
+        for (int i = 0; i < 6; i++) {
+            groups.add(new ArrayList<>());
+        }
+
+        // Distribute barrels among the six groups.
+        // Calculate the maximum capacity of each group.
+        int groupCapacity = 1;
+
+        for (int i = testerIndex + 1; i < testers; i++) {
+            groupCapacity *= 6;
+        }
+
+        // Distribute barrels according to the remaining capacity.
+        int index = 0;
+
+        for (int i = 0; i < 6; i++) {
+
+            int end = Math.min(index + groupCapacity, barrels.size());
+
+            while (index < end) {
+                groups.get(i).add(barrels.get(index));
+                index++;
+            }
+        }
+
+        // CONQUER: Process each group recursively.
+        // COMBINE: Merge the results returned by each group.
+        for (int outcome = 0; outcome < 6; outcome++) {
+
+            Map<String, Integer> childResult =
+                    divideAndConquer(
+                            groups.get(outcome),
+                            testerIndex + 1,
+                            prefix + outcome,
+                            testers
+                    );
+
+            result.putAll(childResult);
+        }
+
+        return result;
+    }
+
 }
