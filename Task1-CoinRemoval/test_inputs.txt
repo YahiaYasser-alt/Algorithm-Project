@@ -1,0 +1,13 @@
+# Task 1 - Coin Removal: test inputs
+# Format: <row of coins> -> expected possible (expected flips)
+# H = heads, T = tails. flips = removed positions in order (0-based).
+# Any valid removal order is accepted, so flips may differ from the ones below.
+
+H -> true ([0])
+HT -> true ([0, 1])
+HH -> false ([])
+HHH -> true ([0, 2, 1])
+THT -> true ([1, 2, 0])
+HHHTT -> true ([0, 2, 3, 1, 4])
+THHTHH -> false ([])
+TTT -> false ([])
