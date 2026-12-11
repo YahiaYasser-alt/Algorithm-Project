@@ -1,0 +1,8 @@
+# Task 8 - Colored Tromino Tiling: test inputs
+# Format: n missingRow missingCol -> boardSize, expectedTrominoCount
+# 0-based row and column indices, n > 1, 3 colors (Blue, Green, Yellow)
+
+2 0 0 -> 4x4, 5 trominoes (corner missing cell)
+2 2 1 -> 4x4, 5 trominoes (interior missing cell)
+3 3 5 -> 8x8, 21 trominoes (non-corner interior cell)
+4 11 4 -> 16x16, 85 trominoes (larger board scalability check)
